@@ -194,6 +194,24 @@ Requires **every** milestone to be terminal — released or its dispute resolved
 
 ---
 
+## Cross-chain payout (CCTP)
+
+Only on escrows deployed from a CCTP-enabled factory; any other escrow returns `409 CCTP_NOT_SUPPORTED_BY_ESCROW`. Destinations are **per milestone**, and only that milestone's `receiver` can set or clear one.
+
+| Operation | Method | Path | Signer |
+| --- | --- | --- | --- |
+| Set destination | POST | `/cross-chain-destination` | the milestone's `receiver` |
+| Clear destination | POST | `/cross-chain-destination/clear` | the milestone's `receiver` |
+| Get destination | GET | `/cross-chain-destination/:contractId/:milestoneIndex` | — |
+
+```json
+{ "contractId": "C...", "receiver": "G...", "milestoneIndex": 0, "destinationDomain": 6, "recipientAddress": "0x..." }
+```
+
+`milestoneIndex` here is a single number, not the `milestoneIndexes` array. Once registered, releasing that milestone sends its receiver's share to that chain; fees stay on Stellar. A `trustline` change removes every milestone's destination, and a `manage-milestones` amount edit removes that milestone's. Payloads, responses, domains, fees and errors: [cctp.md](cctp.md).
+
+---
+
 ## Reads
 
 `GET /escrow/multi-release/v2/:contractId`

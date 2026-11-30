@@ -126,6 +126,36 @@ Batch methods accept a `string[]` of contract IDs. Use them rather than looping 
 
 `listEscrows` filters on `scope` (`"mine"` | `"all"`), `status`, `contractType`, `engagementId`, `contractIds`, `participant`, `role`, `platformId`, `subjectId`, `createdAfter`/`createdBefore`. Paginate with `limit` + `cursor` (keyset, not offsets); sort by `createdAt` or `updatedAt`.
 
+### Cross-chain payouts (CCTP)
+
+From `1.0.0-beta.3`. Only on escrows deployed from a CCTP-enabled factory; rules and endpoints in [skills/api/v2/cctp.md](../api/v2/cctp.md).
+
+`setCrossChainDestination(payload, type)` · `clearCrossChainDestination(payload, type)` · `getCrossChainDestination(params, type)` · `getCctpFeeQuote(destinationDomain)` · `getCctpAttestation(burnTxHash)`
+
+```ts
+// The receiver registers where they get paid (6 = Base). Signed by the receiver.
+const { unsignedXdr, estimatedFeeUsdc } =
+  await client.rest.setCrossChainDestination(
+    { contractId, receiver, destinationDomain: 6, recipientAddress: "0x..." },
+    "single-release",
+  );
+await client.rest.sendTransaction(await signWithWallet(unsignedXdr));
+
+// null means the payout goes to Stellar
+const destination = await client.rest.getCrossChainDestination(
+  { contractId },
+  "single-release",
+);
+
+// After the release: pass the release txHash
+const transfer = await client.rest.getCctpAttestation(releaseTxHash);
+// transfer.forwardTxHash → minted on the destination chain
+```
+
+- Multi-release payloads and params add `milestoneIndex` (a number). `getCrossChainDestination` with `"multi-release"` and no `milestoneIndex` rejects with a `TypeError` before calling the API.
+- `CctpDestinationDomain` types the domain as `0 | 1 | 2 | 3 | 5 | 6 | 7`.
+- The release methods do not change: a registered destination is applied by the contract.
+
 ---
 
 ## Errors
@@ -134,6 +164,8 @@ Batch methods accept a `string[]` of contract IDs. Use them rather than looping 
 | --- | --- |
 | `TrustlessWorkApiError` | The API answered with a Problem Details body. Carries the status and machine-readable detail. |
 | `TrustlessWorkNetworkError` | The request never got a usable response — DNS, timeout, offline. |
+
+CCTP errors use the same classes. The contract codes (`ESCROW_CCTP_*`) are part of `ESCROW_ERROR_CODES`, and the API-side codes (`CCTP_*`, such as `CCTP_NOT_SUPPORTED_BY_ESCROW`) are typed as `CctpApiErrorCode`. Full list in [cctp.md](../api/v2/cctp.md#errors).
 
 Use `parseProblemDetailsFromResponse` when handling a raw `Response` yourself. The React SDK's Axios-specific `parseProblemDetailsFromAxiosError` does not exist here.
 

@@ -163,6 +163,31 @@ The exported documents `GRAPHQL_GET_ESCROW` and `GRAPHQL_LIST_ESCROWS` are avail
 
 Prefer GraphQL when a screen needs several related pieces of one escrow; prefer the REST batch reads when you need the same shape across many escrows.
 
+## Cross-chain payout hooks (CCTP)
+
+From `5.0.0-beta.3`. Only on escrows deployed from a CCTP-enabled factory; rules and endpoints in [skills/api/v2/cctp.md](../../api/v2/cctp.md).
+
+| Hook | Method | Signed by | Notes |
+| --- | --- | --- | --- |
+| `useSetCrossChainDestination` | `setCrossChainDestination(payload, type)` | the receiver | Returns `unsignedXdr` plus `estimatedFeeUsdc` |
+| `useClearCrossChainDestination` | `clearCrossChainDestination(payload, type)` | the receiver | Back to a Stellar payout |
+| `useGetCrossChainDestination` | `getCrossChainDestination(params, type)` | — | `null` means a Stellar payout |
+| `useGetCctpFeeQuote` | `getCctpFeeQuote(destinationDomain)` | — | Circle's current fee for a chain |
+| `useGetCctpAttestation` | `getCctpAttestation(burnTxHash)` | — | Pass the release `txHash`; done when `forwardTxHash` appears |
+
+```tsx
+const { setCrossChainDestination } = useSetCrossChainDestination();
+const { sendTransaction } = useSendTransaction();
+
+const { unsignedXdr, estimatedFeeUsdc } = await setCrossChainDestination(
+  { contractId, receiver, destinationDomain: 6, recipientAddress: "0x..." },
+  "single-release",
+);
+await sendTransaction(await signTransaction(unsignedXdr));
+```
+
+Multi-release adds `milestoneIndex` (a number) to the payload and params. Set and clear follow the same signing loop as every other transaction hook, signed by the receiver's wallet. The release hooks do not change.
+
 ## Attribution headers
 
 `deployEscrow` accepts an optional third argument that tags the escrow with the platform and end user that created it:

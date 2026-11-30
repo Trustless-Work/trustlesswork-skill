@@ -197,6 +197,24 @@ Extends Soroban storage so the escrow does not expire and get archived.
 
 ---
 
+## Cross-chain payout (CCTP)
+
+Only on escrows deployed from a CCTP-enabled factory; any other escrow returns `409 CCTP_NOT_SUPPORTED_BY_ESCROW`.
+
+| Operation | Method | Path | Signer |
+| --- | --- | --- | --- |
+| Set destination | POST | `/cross-chain-destination` | `roles.receiver` |
+| Clear destination | POST | `/cross-chain-destination/clear` | `roles.receiver` |
+| Get destination | GET | `/cross-chain-destination/:contractId` | — |
+
+```json
+{ "contractId": "C...", "receiver": "G...", "destinationDomain": 6, "recipientAddress": "0x..." }
+```
+
+Once registered, `release-funds` and `approve-and-release-milestones` send the receiver's share to that chain; fees stay on Stellar. An `update` that changes `roles.receiver`, `amount` or `trustline` removes the destination. Payloads, responses, domains, fees and errors: [cctp.md](cctp.md).
+
+---
+
 ## Reads
 
 `GET /escrow/single-release/v2/:contractId`
