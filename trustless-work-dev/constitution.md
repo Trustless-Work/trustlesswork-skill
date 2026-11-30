@@ -45,7 +45,7 @@ Every statement is tagged:
 
 4. **When the version is ambiguous, choose V1** and say which version the answer describes.
 
-5. **Cross-chain is a separate beta track.** The `*-develop-v2-crosschain` contract branches are outside both profiles. Do not fold them into normal guidance unless the user asks for cross-chain specifically.
+5. **Cross-chain payouts (CCTP) are V2 beta only.** The `*-develop-v2-cctp` contract branches add a receiver-chosen USDC payout on another chain through Circle CCTP, available only on escrows deployed from a CCTP-enabled factory. Rules in [skills/protocol/v2.md](skills/protocol/v2.md) §6, endpoints in [skills/api/v2/cctp.md](skills/api/v2/cctp.md). Never offer it in a V1 answer.
 
 6. **[FACT]** Escrow type and protocol version are independent axes. "Single Release" does not identify a contract surface on its own; there is a V1 and a V2 of each type. Always state both.
 
@@ -78,6 +78,8 @@ Both versions are explained here so an agent can reason about either one and rec
 **Role overlap.** Now contract-enforced rather than a configurator choice: `disputeResolvers` may not overlap any other role, including `platform` and any milestone receiver, and `admin` may not be a payee. `admin` and `platform` may deliberately share an address — that pair is a capability distinction, not an address-separation rule.
 
 **Operations.** Adds batch approval, approve-and-release in one transaction, and milestone management after creation (append or edit — never remove). Escrow properties, roles and milestone edits freeze at the **first `fund` call** — the lock is the cumulative funded amount, which never decreases, not the live balance; appending milestones stays allowed after funding. `withdraw-remaining-funds` is narrowed to genuinely terminal states, unlike V1 which also permits it during an open dispute, and must sweep the entire remaining balance, unlike V1 which allowed partial withdrawals.
+
+**Cross-chain payouts.** On escrows deployed from a CCTP-enabled factory, the receiver can register a destination chain and address; the release then pays their share as native USDC on that chain through Circle CCTP. Only the receiver chooses the destination; fees, dispute resolutions and withdrawals stay on Stellar.
 
 #### Recognizing a version in existing code
 

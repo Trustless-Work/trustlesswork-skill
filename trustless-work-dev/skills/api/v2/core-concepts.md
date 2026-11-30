@@ -146,6 +146,7 @@ Supply `contractId`, or supply both `symbol` and `address`. When `contractId` is
 | `amount` (read responses) | surface-dependent | The read model (`/escrows/...`) returns **decimal strings**; the versioned `GET /escrow/.../v2/:contractId` returns **numbers**. See “Two read surfaces”. |
 | `platformFee` | `number` | **Percent**, integer 0–100 (`1` means 1%). Scaled to basis points on-chain. |
 | `milestoneIndexes` | `number[]` | **Numbers, not strings.** v1's `milestoneIndex` was a string; v2 takes an array of numbers. |
+| `milestoneIndex` (CCTP endpoints) | `number` | Single integer ≥ 0, on the multi-release cross-chain destination endpoints only. See [cctp.md](cctp.md). |
 | `approvalsTarget` | `number` | Integer ≥ 1. |
 | `ledgersToExtend` | `number` | Integer. |
 | Addresses | `string` | `G…` accounts, `C…` contracts. |
@@ -232,7 +233,7 @@ Every error response carries a `type` URL pointing to its documentation page: `h
 
 ## Endpoint index
 
-Both variants expose the same 14 operations. Names differ only for disputes.
+Both variants expose the same 14 operations. Names differ only for disputes. Escrows deployed from a CCTP-enabled factory add the cross-chain destination endpoints, documented separately in [cctp.md](cctp.md).
 
 | Operation | Method | Path suffix | Signer |
 | --- | --- | --- | --- |

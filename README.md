@@ -46,7 +46,8 @@ trustlesswork-skill/
         │   └── v2/             # Core API v2 (beta)
         │       ├── core-concepts.md
         │       ├── single-release.md
-        │       └── multi-release.md
+        │       ├── multi-release.md
+        │       └── cctp.md     # Cross-chain payouts (Circle CCTP)
         ├── react-sdk/          # React SDK documentation (V1)
         │   ├── react-sdk.md
         │   ├── hooks-reference.md

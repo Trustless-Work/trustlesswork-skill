@@ -3,7 +3,8 @@ name: trustless-work-dev
 description: >
   Use when integrating Trustless Work escrow, deploying single-release or multi-release escrow
   contracts, handling milestone-based payments, releasing funds, managing disputes on Stellar, or
-  working with the REST API, React SDK (@trustless-work/escrow hooks), or Blocks SDK (pre-built UI).
+  working with the REST API, React SDK (@trustless-work/escrow hooks), or Blocks SDK (pre-built UI),
+  or paying an escrow receiver in USDC on another chain through Circle CCTP (V2 cross-chain payouts).
   Also use when users mention escrow, conditional payments, non-custodial payments, USDC escrow,
   freelance platforms, marketplace payments, grant disbursements, Soroban contracts, or Stellar
   blockchain payments — even if they don't explicitly mention Trustless Work.
@@ -36,7 +37,7 @@ npx skills add trustless-work/trustlesswork-skill
 Trustless Work has two protocol versions, and they are not interchangeable.
 
 - **V1 is production and the default.** It is the only version deployed on mainnet. Build every normal integration from [skills/protocol/v1.md](skills/protocol/v1.md).
-- **V2 is beta and testnet-only.** It is deployed on testnet, so you can build on it there — contract semantics in [skills/protocol/v2.md](skills/protocol/v2.md), REST endpoints in [skills/api/v2/](skills/api/v2/core-concepts.md), React SDK in [skills/react-sdk/v2/](skills/react-sdk/v2/react-sdk.md), JS SDK in [skills/js-sdk/](skills/js-sdk/js-sdk.md) — but never on mainnet while it is beta, and never as the recommended production path. Say it is beta every time.
+- **V2 is beta and testnet-only.** It is deployed on testnet, so you can build on it there — contract semantics in [skills/protocol/v2.md](skills/protocol/v2.md), REST endpoints in [skills/api/v2/](skills/api/v2/core-concepts.md), React SDK in [skills/react-sdk/v2/](skills/react-sdk/v2/react-sdk.md), JS SDK in [skills/js-sdk/](skills/js-sdk/js-sdk.md), cross-chain payouts (CCTP) in [skills/api/v2/cctp.md](skills/api/v2/cctp.md) — but never on mainnet while it is beta, and never as the recommended production path. Say it is beta every time.
 - **Explaining V2 is always in scope.** Answer any V2 question; the restriction is which network you target, not whether the user said "beta".
 - **Never mix them.** Roles, payload shapes, approval semantics and lifecycle rules belong to one version at a time.
 - **If the version is ambiguous, use V1** and state which version you are describing.
@@ -76,6 +77,7 @@ These are the non-obvious facts that the agent will get wrong without being told
 - **React SDK: `useSendTransaction` is required after every write hook**: Hooks return an unsigned XDR only. You must sign it and call `sendTransaction` — without this, nothing reaches the blockchain.
 - **React SDK: the `type` parameter must match the payload type**: `"single-release"` expects `SingleRelease*Payload`; `"multi-release"` expects `MultiRelease*Payload`. Mismatching causes runtime errors.
 - **Use `validateOnChain=true` when querying before critical operations**: Without it you may receive stale cached data. Always use it before release, dispute, or resolve calls.
+- **Cross-chain payouts (CCTP) are V2 beta and chosen by the receiver only**: On escrows deployed from a CCTP-enabled factory, the receiver signs a cross-chain destination (chain + address) before the release; the release call itself does not change. Only the receiver's share crosses, as native USDC; fees, dispute resolutions and withdrawals pay on Stellar. USDC only, and Circle's fee can't exceed 10% of the escrow or milestone amount. Never offer it in a V1 integration. See [skills/api/v2/cctp.md](skills/api/v2/cctp.md).
 - **`engagementId` is an external reference, not a global uniqueness key**: Integrators can use it to link an escrow to their own contract, sale, invoice, order, grant, or serial number. V1 does not enforce global uniqueness of this field.
 
 ## Reference Files
@@ -100,6 +102,7 @@ Load these on demand — only when the task requires them:
 - Read **[skills/api/v2/core-concepts.md](skills/api/v2/core-concepts.md)** first for the v2 role model, trustline forms, type rules and what changed from V1.
 - Read **[skills/api/v2/single-release.md](skills/api/v2/single-release.md)** when implementing any single-release v2 endpoint.
 - Read **[skills/api/v2/multi-release.md](skills/api/v2/multi-release.md)** when implementing any multi-release v2 endpoint.
+- Read **[skills/api/v2/cctp.md](skills/api/v2/cctp.md)** when the receiver wants to get paid on another chain (Circle CCTP): destination endpoints, domains, fees, the rules and the errors.
 
 ### React SDK — V2 (beta, testnet only)
 - Read **[skills/react-sdk/v2/react-sdk.md](skills/react-sdk/v2/react-sdk.md)** when integrating `@trustless-work/escrow` 5.x: provider setup, the build/sign/submit loop, every hook, and the new GraphQL hooks.
