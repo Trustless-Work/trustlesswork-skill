@@ -34,9 +34,11 @@ check "stale Authorization: Bearer" 'Authorization: Bearer' '[Nn]ot |NOT |[Nn]ev
 # 3. Canonical repo/package naming only.
 check "old repository names" 'trustless-work-dev-skill|Trustless-Work-Skill|wmendes/'
 
-# 4. milestoneIndex is a string — in examples and in API interface declarations.
+# 4. V1: milestoneIndex is a string — in examples and in API interface declarations.
 # (A UI prop typed `number` is fine when the payload converts it with .toString().)
-check "numeric milestoneIndex" '"milestoneIndex": [0-9]|milestoneIndex: [0-9]|milestoneIndex: number;'
+# V2 files are excluded: the v2 CCTP endpoints take a numeric milestoneIndex.
+check "numeric milestoneIndex" '"milestoneIndex": [0-9]|milestoneIndex: [0-9]|milestoneIndex: number;' \
+  '^trustless-work-dev/skills/(api/v2|react-sdk/v2|js-sdk)/'
 
 # 5. Use @stellar/stellar-sdk, not the deprecated package.
 check "deprecated stellar-sdk import" "from '(stellar-sdk)'|from \"(stellar-sdk)\""
