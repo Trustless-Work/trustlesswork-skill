@@ -10,7 +10,7 @@ Everything here is verified against the contract (`*-develop-v2-cctp` branches),
 
 The **receiver** can choose to get their share of the release in native USDC on another chain instead of on Stellar. At release, the escrow contract burns the receiver's share through Circle's **Cross-Chain Transfer Protocol (CCTP)** on Stellar, and Circle's **Forwarding Service** mints it on the destination chain. The receiver signs nothing on the destination chain and needs no gas token there.
 
-The escrow, its roles, approvals, milestones and disputes stay on Stellar. Only the receiver's payout crosses.
+The escrow, its roles, approvals, milestones and disputes stay on Stellar. What crosses is the receiver's release payout and, separately, any dispute or withdraw entry the dispute resolver sends to another chain ([below](#dispute-and-withdraw-payouts)).
 
 ```text
 1. Receiver registers a destination   → POST .../cross-chain-destination, signed by the receiver
@@ -131,6 +131,36 @@ Circle's current forwarding fee for a chain, without building anything. Use it t
 
 The mint is done when `forwardTxHash` is present. Attestation and forwarding are asynchronous: poll, do not expect it in the release response.
 
+### Dispute and withdraw payouts
+
+The dispute resolver can pay any entry of `resolve-dispute` or `withdraw-remaining-funds` on another chain. They choose per entry when they build the transaction. Nothing is stored in the escrow, and the receiver's registered destination plays no part. An entry with `crossChain` takes no Stellar `address`:
+
+```jsonc
+{
+  "contractId": "C...",
+  "disputeResolver": "G...",
+  "distributions": [
+    { "address": "G...", "amount": 600 },
+    {
+      "amount": 400,
+      "crossChain": {
+        "destinationDomain": 6,
+        "recipientAddress": "0x18C385B1748ae257179483564A5FB11bc5C18Ab7"
+      }
+    }
+  ]
+}
+```
+
+Multi-release `resolve-dispute` adds `milestoneIndexes` as usual. The flow is the same build → sign with the dispute resolver → `POST /stellar/send-transaction`.
+
+- `destinationDomain` and `recipientAddress` follow the [domain table](#destination-domains). For Solana, pass the wallet address.
+- **At most 5** cross-chain entries per transaction. The other `distributions` rules (max 50 entries, the sum) count every entry.
+- **Fees:** the Trustless Work and platform fees come out of each entry on Stellar, as for any distribution. The API sizes each entry's Circle fee ceiling from the live quote; it can't exceed 10% of what that entry receives after fees.
+- **7 → 6 decimals:** the 7th-decimal remainder of a cross-chain entry goes to the escrow's platform address on Stellar.
+- **No trustline** is needed for a cross-chain entry.
+- **Transfer status:** each cross-chain entry is its own CCTP burn inside the resolve or withdraw transaction. `GET /cctp/attestation/:burnTxHash` reports only the first CCTP message of a transaction, so with several cross-chain entries the others don't show there.
+
 ---
 
 ## Rules
@@ -140,11 +170,11 @@ All **[ENFORCED]** by the contract unless marked otherwise.
 - **Only the receiver** sets or clears the destination. In multi-release, only that milestone's receiver, and each milestone has its own destination.
 - **The release call does not change.** `release-funds` and `approve-and-release-milestones` route the receiver's share automatically when a destination is registered.
 - **Only the receiver's share crosses.** The Trustless Work fee and the platform fee are paid on Stellar before the burn.
-- **Disputes and withdrawals pay on Stellar.** `resolve-dispute` and `withdraw-remaining-funds` ignore the destination.
+- **Disputes and withdrawals ignore the registered destination.** In `resolve-dispute` and `withdraw-remaining-funds` the dispute resolver chooses per entry: Stellar `address`, or `crossChain` ([above](#dispute-and-withdraw-payouts)).
 - **USDC only.** The contract asks Circle's TokenMessengerMinter whether it can burn the escrow token. Any other asset (EURC included) is rejected with `ESCROW_CCTP_UNSUPPORTED_BURN_TOKEN`.
 - **Fee cap: 10%.** The fee ceiling can't exceed 10% of the escrow amount (single-release) or the milestone amount (multi-release). Small amounts to expensive chains are rejected before signing with `CCTP_MAX_FEE_EXCEEDS_CAP`. Ethereum L1 is far more expensive than the L2s — check the fee quote.
 - **Fees come out of the minted USDC** on the destination chain. The receiver gets the burned amount minus Circle's fee.
-- **7 → 6 decimals.** Stellar USDC has 7 decimals and CCTP 6. The 7th-decimal remainder is paid to the receiver on Stellar, so nothing stays locked.
+- **7 → 6 decimals.** Stellar USDC has 7 decimals and CCTP 6. On release, the 7th-decimal remainder is paid to the receiver on Stellar; on a cross-chain dispute or withdraw entry, to the platform. Nothing stays locked.
 - **Edits clear the destination.** Single-release: an `update` that changes `roles.receiver`, `amount` or `trustline` removes it. Multi-release: a `trustline` change removes every milestone's destination, and a `manage-milestones` amount edit removes that milestone's. The receiver must register again. (Edits are only possible before the first `fund` anyway.)
 - **No state check on set/clear.** The contract accepts them at any time; the destination only matters at the next release.
 - **[FACT]** Only escrows deployed from a CCTP-enabled factory have these functions. Any other v2 escrow returns **409 `CCTP_NOT_SUPPORTED_BY_ESCROW`**.
@@ -165,6 +195,11 @@ Raised by the contract during simulation, mapped by the API:
 | `ESCROW_CCTP_MAX_FEE_EXCEEDS_CAP` | 422 | Fee above 10% of the escrow or milestone amount |
 | `ESCROW_CCTP_UNSUPPORTED_BURN_TOKEN` | 422 | Circle cannot burn the escrow token (only USDC) |
 | `ESCROW_CCTP_MESSENGER_REJECTED` | — | Circle's TokenMessengerMinter rejected the call |
+| `ESCROW_TOO_MANY_CROSS_CHAIN_PAYOUTS` | 422 | More than 5 cross-chain entries in one dispute or withdraw |
+| `ESCROW_CROSS_CHAIN_INVALID_DESTINATION_DOMAIN` | 422 | A cross-chain entry uses an unsupported domain |
+| `ESCROW_CROSS_CHAIN_INVALID_RECIPIENT` | 422 | A cross-chain entry has an empty recipient |
+| `ESCROW_CROSS_CHAIN_MAX_FEE_EXCEEDS_CAP` | 422 | A cross-chain entry's fee is above 10% of what it receives after fees |
+| `ESCROW_CROSS_CHAIN_UNSUPPORTED_BURN_TOKEN` | 422 | Circle cannot burn the escrow token, so no entry can cross (only USDC) |
 
 Returned by the API before reaching the contract:
 
@@ -175,6 +210,7 @@ Returned by the API before reaching the contract:
 | `CCTP_INVALID_RECIPIENT` | 422 | Address does not match the destination chain's format |
 | `CCTP_MAX_FEE_EXCEEDS_CAP` | 422 | Circle's live quote is above the 10% cap for this amount |
 | `CCTP_MILESTONE_NOT_FOUND` | 422 | `milestoneIndex` does not exist (multi-release) |
+| `CCTP_TOO_MANY_CROSS_CHAIN_PAYOUTS` | 422 | More than 5 `crossChain` entries in `distributions` |
 | `CCTP_FORWARDING_FEE_UNAVAILABLE` | 503 | Circle returned no forwarding fee for this route |
 | `CCTP_IRIS_ERROR` / `CCTP_IRIS_UNREACHABLE` | 503 | Circle's API failed or did not answer |
 
@@ -191,5 +227,7 @@ Branch on `code`, never on `message`.
 | `getCrossChainDestination(params, type)` | `useGetCrossChainDestination` | get |
 | `getCctpFeeQuote(destinationDomain)` | `useGetCctpFeeQuote` | fee quote |
 | `getCctpAttestation(burnTxHash)` | `useGetCctpAttestation` | transfer status |
+
+For dispute and withdraw payouts, `resolveDispute` / `withdrawRemainingFunds` (`useResolveDispute` / `useWithdrawRemainingFunds`) take a `Distribution` with an optional `crossChain` (`CrossChainPayout`); `address` is optional on those entries.
 
 Available from `@trustless-work/escrow-js@1.0.0-beta.3` and `@trustless-work/escrow@5.0.0-beta.3`. See [../../js-sdk/js-sdk.md](../../js-sdk/js-sdk.md) and [../../react-sdk/v2/react-sdk.md](../../react-sdk/v2/react-sdk.md).

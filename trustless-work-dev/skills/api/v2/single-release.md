@@ -167,7 +167,9 @@ Disputes the **whole escrow**. `reason` is required in v2 (v1 had none), max 500
 }
 ```
 
-Max 50 entries, every amount positive, and the total must equal the **entire current contract balance exactly** (`DistributionsMustEqualEscrowBalance` otherwise). The escrow must be disputed. Every recipient needs the asset's trustline. Resolution is terminal — a dispute cannot be reopened.
+Max 50 entries, every amount positive, and the total must equal the **entire current contract balance exactly** (`DistributionsMustEqualEscrowBalance` otherwise). The escrow must be disputed. Every Stellar recipient needs the asset's trustline. Resolution is terminal — a dispute cannot be reopened.
+
+On an escrow from a CCTP-enabled factory, an entry can carry `crossChain` instead of `address` to pay that share in USDC on another chain (max 5 per transaction). See [cctp.md](cctp.md#dispute-and-withdraw-payouts).
 
 ## Withdraw remaining funds
 
@@ -183,7 +185,7 @@ Max 50 entries, every amount positive, and the total must equal the **entire cur
 
 Sweeps leftover balance — overfunding, stray transfers, rounding dust. In v2 the escrow must be genuinely terminal: `released` or the dispute `resolved`. An open dispute does **not** qualify (it did in v1). The distributions must sum to the **entire remaining balance** — it is a full sweep, not a partial withdrawal, which v1 allowed.
 
-It is fee-bearing: each recipient's amount is reduced pro rata by the platform and protocol fees, and recipients receive the net.
+It is fee-bearing: each recipient's amount is reduced pro rata by the platform and protocol fees, and recipients receive the net. Entries can pay on another chain with `crossChain`, as in `resolve-dispute`.
 
 ## Extend TTL
 
@@ -211,7 +213,7 @@ Only on escrows deployed from a CCTP-enabled factory; any other escrow returns `
 { "contractId": "C...", "receiver": "G...", "destinationDomain": 6, "recipientAddress": "0x..." }
 ```
 
-Once registered, `release-funds` and `approve-and-release-milestones` send the receiver's share to that chain; fees stay on Stellar. An `update` that changes `roles.receiver`, `amount` or `trustline` removes the destination. Payloads, responses, domains, fees and errors: [cctp.md](cctp.md).
+Once registered, `release-funds` and `approve-and-release-milestones` send the receiver's share to that chain; fees stay on Stellar. An `update` that changes `roles.receiver`, `amount` or `trustline` removes the destination. `resolve-dispute` and `withdraw-remaining-funds` ignore it; there the dispute resolver picks a chain per entry. Payloads, responses, domains, fees and errors: [cctp.md](cctp.md).
 
 ---
 
