@@ -170,6 +170,8 @@ Disputes specific milestones, leaving the rest of the escrow operative. `reason`
 
 Scoped to the named milestones, which must each be disputed and not already resolved (duplicates in `milestoneIndexes` are rejected). Distributions: max 50 entries, every amount positive, and the total must equal the **combined amount of the named milestones exactly** (`DistributionsMustEqualEscrowBalance` otherwise) — not less, not more. The contract balance must cover that total. It does not have to equal the full escrow balance, since resolution is per milestone. Resolution is terminal for those milestones.
 
+On an escrow from a CCTP-enabled factory, an entry can carry `crossChain` instead of `address` to pay that share in USDC on another chain (max 5 per transaction). See [cctp.md](cctp.md#dispute-and-withdraw-payouts).
+
 ## Withdraw remaining funds
 
 `POST /escrow/multi-release/v2/withdraw-remaining-funds` — signed by one of `disputeResolvers`
@@ -182,7 +184,7 @@ Scoped to the named milestones, which must each be disputed and not already reso
 }
 ```
 
-Requires **every** milestone to be terminal — released or its dispute resolved. The distributions must sum to the **entire remaining balance**: a full sweep, not a partial withdrawal. Fee-bearing, same as single-release.
+Requires **every** milestone to be terminal — released or its dispute resolved. The distributions must sum to the **entire remaining balance**: a full sweep, not a partial withdrawal. Fee-bearing, same as single-release. Entries can pay on another chain with `crossChain`, as in `resolve-dispute`.
 
 ## Extend TTL
 
@@ -208,7 +210,7 @@ Only on escrows deployed from a CCTP-enabled factory; any other escrow returns `
 { "contractId": "C...", "receiver": "G...", "milestoneIndex": 0, "destinationDomain": 6, "recipientAddress": "0x..." }
 ```
 
-`milestoneIndex` here is a single number, not the `milestoneIndexes` array. Once registered, releasing that milestone sends its receiver's share to that chain; fees stay on Stellar. A `trustline` change removes every milestone's destination, and a `manage-milestones` amount edit removes that milestone's. Payloads, responses, domains, fees and errors: [cctp.md](cctp.md).
+`milestoneIndex` here is a single number, not the `milestoneIndexes` array. Once registered, releasing that milestone sends its receiver's share to that chain; fees stay on Stellar. A `trustline` change removes every milestone's destination, and a `manage-milestones` amount edit removes that milestone's. `resolve-dispute` and `withdraw-remaining-funds` ignore destinations; there the dispute resolver picks a chain per entry. Payloads, responses, domains, fees and errors: [cctp.md](cctp.md).
 
 ---
 
