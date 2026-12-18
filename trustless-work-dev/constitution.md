@@ -81,6 +81,8 @@ Both versions are explained here so an agent can reason about either one and rec
 
 **Cross-chain payouts.** On escrows deployed from a CCTP-enabled factory, the receiver can register a destination chain and address; the release then pays their share as native USDC on that chain through Circle CCTP. Only the receiver chooses the destination; fees, dispute resolutions and withdrawals stay on Stellar.
 
+**Webhooks.** A platform-level signed `POST` (Standard Webhooks scheme) when an escrow changes on-chain. Endpoints are registered in the Backoffice, not on-chain and not via documented REST. Delivery is at-least-once; this is not a contract-enforced law. See [skills/webhooks/webhooks.md](skills/webhooks/webhooks.md).
+
 #### Recognizing a version in existing code
 
 A `flags` object or a singular `roles.approver` means V1. Address arrays or an `admin` role mean V2.

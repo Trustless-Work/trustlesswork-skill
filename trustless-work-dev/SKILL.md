@@ -4,7 +4,8 @@ description: >
   Use when integrating Trustless Work escrow, deploying single-release or multi-release escrow
   contracts, handling milestone-based payments, releasing funds, managing disputes on Stellar, or
   working with the REST API, React SDK (@trustless-work/escrow hooks), or Blocks SDK (pre-built UI),
-  or paying an escrow receiver in USDC on another chain through Circle CCTP (V2 cross-chain payouts).
+  or paying an escrow receiver in USDC on another chain through Circle CCTP (V2 cross-chain payouts),
+  or receiving signed escrow event webhooks (V2).
   Also use when users mention escrow, conditional payments, non-custodial payments, USDC escrow,
   freelance platforms, marketplace payments, grant disbursements, Soroban contracts, or Stellar
   blockchain payments — even if they don't explicitly mention Trustless Work.
@@ -37,7 +38,7 @@ npx skills add trustless-work/trustlesswork-skill
 Trustless Work has two protocol versions, and they are not interchangeable.
 
 - **V1 is production and the default.** It is the only version deployed on mainnet. Build every normal integration from [skills/protocol/v1.md](skills/protocol/v1.md).
-- **V2 is beta and testnet-only.** It is deployed on testnet, so you can build on it there — contract semantics in [skills/protocol/v2.md](skills/protocol/v2.md), REST endpoints in [skills/api/v2/](skills/api/v2/core-concepts.md), React SDK in [skills/react-sdk/v2/](skills/react-sdk/v2/react-sdk.md), JS SDK in [skills/js-sdk/](skills/js-sdk/js-sdk.md), cross-chain payouts (CCTP) in [skills/api/v2/cctp.md](skills/api/v2/cctp.md) — but never on mainnet while it is beta, and never as the recommended production path. Say it is beta every time.
+- **V2 is beta and testnet-only.** It is deployed on testnet, so you can build on it there — contract semantics in [skills/protocol/v2.md](skills/protocol/v2.md), REST endpoints in [skills/api/v2/](skills/api/v2/core-concepts.md), React SDK in [skills/react-sdk/v2/](skills/react-sdk/v2/react-sdk.md), JS SDK in [skills/js-sdk/](skills/js-sdk/js-sdk.md), cross-chain payouts (CCTP) in [skills/api/v2/cctp.md](skills/api/v2/cctp.md), webhooks in [skills/webhooks/](skills/webhooks/webhooks.md) — but never on mainnet while it is beta, and never as the recommended production path. Say it is beta every time.
 - **Explaining V2 is always in scope.** Answer any V2 question; the restriction is which network you target, not whether the user said "beta".
 - **Never mix them.** Roles, payload shapes, approval semantics and lifecycle rules belong to one version at a time.
 - **If the version is ambiguous, use V1** and state which version you are describing.
@@ -57,6 +58,7 @@ Escrow type (single-release or multi-release) and protocol version are independe
    - **REST API**: Direct API calls - See [skills/api/](skills/api/) folder
    - **React SDK**: Custom hooks for React/Next.js - See [skills/react-sdk/react-sdk.md](skills/react-sdk/react-sdk.md)
    - **Blocks SDK**: Pre-built UI components - See [skills/blocks/introduction.md](skills/blocks/introduction.md)
+   - **Webhooks** (V2): React to on-chain escrow changes without polling - See [skills/webhooks/webhooks.md](skills/webhooks/webhooks.md)
 7. **Implement workflow**: Deploy → Fund → Complete → Approve → Release
 
 ## Gotchas
@@ -78,6 +80,7 @@ These are the non-obvious facts that the agent will get wrong without being told
 - **React SDK: the `type` parameter must match the payload type**: `"single-release"` expects `SingleRelease*Payload`; `"multi-release"` expects `MultiRelease*Payload`. Mismatching causes runtime errors.
 - **Use `validateOnChain=true` when querying before critical operations**: Without it you may receive stale cached data. Always use it before release, dispute, or resolve calls.
 - **Cross-chain payouts (CCTP) are V2 beta and chosen by the receiver only**: On escrows deployed from a CCTP-enabled factory, the receiver signs a cross-chain destination (chain + address) before the release; the release call itself does not change. Only the receiver's share crosses, as native USDC; fees, dispute resolutions and withdrawals pay on Stellar. USDC only, and Circle's fee can't exceed 10% of the escrow or milestone amount. Never offer it in a V1 integration. See [skills/api/v2/cctp.md](skills/api/v2/cctp.md).
+- **Webhooks are V2 beta only, registered in the Backoffice, not via REST**: Verify the raw body with `TW_WEBHOOK_SECRET` (`whsec_…`) before parsing JSON. Dedupe by event `id` (at-least-once, retries can arrive days later). Funding through the contract sends both `escrow.funded` and `escrow.deposited` — react to money with `deposited` and `data.escrow.balance`, never by summing events. `data.escrow` is the current read-model state (decimal strings), not a photo of the event, and can be `null`. Answer `2xx` to unknown types; `410 Gone` disables the endpoint immediately. Never offer webhooks in a V1 integration. See [skills/webhooks/webhooks.md](skills/webhooks/webhooks.md).
 - **`engagementId` is an external reference, not a global uniqueness key**: Integrators can use it to link an escrow to their own contract, sale, invoice, order, grant, or serial number. V1 does not enforce global uniqueness of this field.
 
 ## Reference Files
@@ -121,6 +124,9 @@ Load these on demand — only when the task requires them:
 - Read **[skills/blocks/components.md](skills/blocks/components.md)** for available UI components.
 - Read **[skills/blocks/providers.md](skills/blocks/providers.md)** for provider setup and context API.
 - Read **[skills/blocks/hooks.md](skills/blocks/hooks.md)** for TanStack Query hooks.
+
+### Webhooks — V2 (beta, testnet only)
+- Read **[skills/webhooks/webhooks.md](skills/webhooks/webhooks.md)** when the app must react to escrow changes without polling: registration, events, payload, signature verification, retries, testing.
 
 ## API Base URLs
 
