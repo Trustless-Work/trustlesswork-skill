@@ -26,7 +26,9 @@ check() {
 }
 
 # 1. Amounts must be numbers, never quoted strings.
-check "quoted numeric amounts" '"amount": "[0-9]|amount: "[0-9]|amount: '\''[0-9]'
+# Webhook payloads carry the read model, where amounts are decimal strings.
+check "quoted numeric amounts" '"amount": "[0-9]|amount: "[0-9]|amount: '\''[0-9]' \
+  '^trustless-work-dev/skills/webhooks/'
 
 # 2. Auth header is x-api-key; Bearer only allowed in "do not use" warnings.
 check "stale Authorization: Bearer" 'Authorization: Bearer' '[Nn]ot |NOT |[Nn]ever '

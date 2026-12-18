@@ -2,7 +2,7 @@
 
 # Trustless Work Development Skill
 
-> **Protocol version: V1.** This file documents the production V1 integration — the only version deployed on mainnet. The V2 Core API is documented separately in [skills/api/v2/](trustless-work-dev/skills/api/v2/); the V2 React SDK is documented in [skills/react-sdk/v2/](trustless-work-dev/skills/react-sdk/v2/react-sdk.md); the V2 Blocks surface is **not** documented yet. For the contract-level differences see [constitution.md](trustless-work-dev/constitution.md).
+> **Protocol version: V1.** This file documents the production V1 integration — the only version deployed on mainnet. The V2 Core API is documented separately in [skills/api/v2/](trustless-work-dev/skills/api/v2/); V2 webhooks in [skills/webhooks/](trustless-work-dev/skills/webhooks/webhooks.md); the V2 React SDK is documented in [skills/react-sdk/v2/](trustless-work-dev/skills/react-sdk/v2/react-sdk.md); the V2 Blocks surface is **not** documented yet. For the contract-level differences see [constitution.md](trustless-work-dev/constitution.md).
 
 [View on skills.sh](https://www.skills.sh/trustless-work/trustlesswork-skill)
 
@@ -56,12 +56,14 @@ trustlesswork-skill/
         │       └── react-sdk.md
         ├── js-sdk/             # JS SDK (v2-only, beta)
         │   └── js-sdk.md
-        └── blocks/             # Blocks SDK documentation
-            ├── introduction.md
-            ├── vibe-coding.md
-            ├── components.md
-            ├── providers.md
-            └── hooks.md
+        ├── blocks/             # Blocks SDK documentation
+        │   ├── introduction.md
+        │   ├── vibe-coding.md
+        │   ├── components.md
+        │   ├── providers.md
+        │   └── hooks.md
+        └── webhooks/           # Escrow event webhooks (V2)
+            └── webhooks.md
 ```
 
 ## What This Skill Provides
@@ -87,6 +89,11 @@ This skill equips AI assistants with comprehensive knowledge of:
 - **TanStack Query Hooks**: For fetching and mutating escrows
 - **Context API**: Global escrow state management
 - **AI Context Guide**: Vibe coding guide with project bootstrap
+
+### Webhooks (V2, beta)
+- **Registration**: Backoffice endpoints, signing secret, public HTTPS URL
+- **Events and payload**: The 12 escrow event types, headers, `data.escrow`
+- **Reliable processing**: Signature verification, dedupe, retries, downtime catch-up
 
 ## Use Cases
 
