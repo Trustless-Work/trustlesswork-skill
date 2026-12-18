@@ -131,6 +131,8 @@ These query the indexer read model, not the chain directly.
 
 > These hit the **read model** at `/escrows/...`, which is neither version-scoped nor type-scoped — there is no `/v2/` in those paths. The v2 transaction controllers expose their own `GET /escrow/{type}/v2/:contractId`, but the SDK does not use it. Read amounts come back as **decimal strings**.
 
+To react to escrow changes, prefer [webhooks](../../webhooks/webhooks.md) over polling. `useListEscrowEvents` is the catch-up path after downtime — the SDK does not verify or receive webhook deliveries.
+
 | Hook | Method | Returns |
 | --- | --- | --- |
 | `useGetEscrow` | `getEscrow(contractId)` | One escrow |

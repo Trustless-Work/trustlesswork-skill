@@ -282,3 +282,5 @@ There is no `/v2/` in these paths. `@trustless-work/escrow` 5.x and `@trustless-
 So if you are reading through an SDK you are on surface 2, and adding `/v2/` to those paths is wrong. Surface 1 is reached only by calling the transaction controller directly.
 
 **Amount types differ by surface**: the read model (surface 2) returns amounts and balances as **decimal strings**, unlike the numbers you send in operate payloads; the versioned reads (surface 1) return them as numbers.
+
+Webhook payloads carry `data.escrow` in this same read-model shape. See [webhooks.md](../../webhooks/webhooks.md).
