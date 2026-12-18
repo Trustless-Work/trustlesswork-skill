@@ -228,6 +228,6 @@ Branch on `code`, never on `message`.
 | `getCctpFeeQuote(destinationDomain)` | `useGetCctpFeeQuote` | fee quote |
 | `getCctpAttestation(burnTxHash)` | `useGetCctpAttestation` | transfer status |
 
-For dispute and withdraw payouts, `resolveDispute` / `withdrawRemainingFunds` (`useResolveDispute` / `useWithdrawRemainingFunds`) take a `Distribution` with an optional `crossChain` (`CrossChainPayout`); `address` is optional on those entries.
-
 Available from `@trustless-work/escrow-js@1.0.0-beta.3` and `@trustless-work/escrow@5.0.0-beta.3`. See [../../js-sdk/js-sdk.md](../../js-sdk/js-sdk.md) and [../../react-sdk/v2/react-sdk.md](../../react-sdk/v2/react-sdk.md).
+
+For dispute and withdraw payouts, `resolveDispute` / `withdrawRemainingFunds` (`useResolveDispute` / `useWithdrawRemainingFunds`) take a `Distribution` with an optional `crossChain` (`CrossChainPayout`); `address` is optional on those entries. These types need `@trustless-work/escrow-js@1.0.0-beta.4` and `@trustless-work/escrow@5.0.0-beta.4`.
