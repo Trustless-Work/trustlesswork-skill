@@ -88,6 +88,8 @@ The v2 role model. Most roles are **arrays** of up to 5 unique addresses; `platf
 
 **Multi-release has no `receiver` in `roles`** — each milestone carries its own.
 
+Every role, and each milestone `receiver`, can be an account (`G…`) or a contract (`C…`). The API checks that the address is valid for Stellar, including its checksum, and rejects muxed `M…` addresses. Signer fields in operation payloads stay `G…`: see “Type rules”.
+
 Composition rules the API and contract reject:
 
 - Duplicates inside a role array, or more than 5 entries.
@@ -149,7 +151,7 @@ Supply `contractId`, or supply both `symbol` and `address`. When `contractId` is
 | `milestoneIndex` (CCTP endpoints) | `number` | Single integer ≥ 0, on the multi-release cross-chain destination endpoints only. See [cctp.md](cctp.md). |
 | `approvalsTarget` | `number` | Integer ≥ 1. |
 | `ledgersToExtend` | `number` | Integer. |
-| Addresses | `string` | `G…` accounts, `C…` contracts. |
+| Addresses | `string` | `G…` accounts, `C…` contracts. Roles and milestone receivers take either. The wallet that signs an operation (`signer`, `approver`, `releaseSigner`, `disputeResolver`, `admin`, …), `distributions[].address` and read filters take `G…` only. Muxed `M…` is rejected everywhere. |
 
 ## Field limits at deploy
 
@@ -165,6 +167,8 @@ Supply `contractId`, or supply both `symbol` and `address`. When `contractId` is
 ## Receiver trustline preflight
 
 Before building the transaction, the API checks that every address that can **receive funds** from the escrow holds a trustline for the escrow token. Roles that never receive funds (approvers, service providers, release signers, dispute resolvers, admin, observers) are not checked.
+
+A contract address (`C…`) holds the token without a trustline, so a contract receiver or platform passes this check.
 
 | Endpoint | Addresses checked |
 | --- | --- |
